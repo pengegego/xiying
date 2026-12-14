@@ -18,6 +18,9 @@ const state = {
   currentItems: []  // 当前页商品列表，用于上下翻页
 };
 
+// 详情请求令牌：只允许"最后一次"点击打开弹窗，避免连点导致多窗口堆叠
+let activeDetailToken = 0;
+
 // DOM
 const $ = id => document.getElementById(id);
 const grid = $('clothingGrid');
@@ -182,13 +185,7 @@ async function loadClothing() {
     emptyState.style.display = 'none';
     renderPagination();
     pagination.style.display = 'flex';
-
-    document.querySelectorAll('.clothing-card').forEach(card => {
-      card.addEventListener('click', () => {
-        const id = card.dataset.id;
-        if (id) showDetail(id);
-      });
-    });
+    // 卡片点击由 #clothingGrid 事件委托统一处理（见启动段），此处不再逐卡绑定
 
   } catch (err) {
     console.error('加载商品失败:', err);
@@ -230,12 +227,16 @@ function buildCard(item) {
 //   详情弹窗
 // ============================================================
 async function showDetail(id) {
+  // 令牌：每次点击自增，仅"最后一次"请求的结果会被展示
+  const myToken = ++activeDetailToken;
   try {
     // 找到当前商品在列表中的位置
     const idx = state.currentItems.findIndex(i => i.id == id);
 
     const res = await fetch(`/api/clothing/${id}`);
     const json = await res.json();
+    // 期间又有新点击/弹窗被关闭 → 丢弃本次结果，防止连点后多窗口堆叠
+    if (myToken !== activeDetailToken) return;
     if (json.code !== 0) throw new Error(json.message);
 
     const item = json.data;
@@ -320,6 +321,7 @@ async function showDetail(id) {
       ${navHtml}
     `;
 
+    if (myToken !== activeDetailToken) return; // 展示前最后确认，未被新点击取代
     showModal(item.name || '商品详情', contentHtml, posHtml);
 
     // 绑定翻页按钮
@@ -331,6 +333,7 @@ async function showDetail(id) {
     });
 
   } catch (err) {
+    if (myToken !== activeDetailToken) return; // 被取代的请求出错不弹提示
     console.error('加载详情失败:', err);
     alert('加载详情失败');
   }
@@ -361,6 +364,7 @@ function showModal(title, contentHtml, posHtml) {
 
   overlay.addEventListener('click', (e) => {
     if (e.target === overlay || e.target.closest('.modal-close')) {
+      activeDetailToken++; // 关闭即作废，任何未返回的请求不再弹窗
       overlay.remove();
     }
   });
@@ -481,4 +485,10 @@ document.addEventListener('DOMContentLoaded', () => {
   $('searchName').addEventListener('keydown', (e) => { if (e.key === 'Enter') doSearch(); });
   $('searchCode').addEventListener('keydown', (e) => { if (e.key === 'Enter') doSearch(); });
   $('searchBarcode').addEventListener('keydown', (e) => { if (e.key === 'Enter') doSearch(); });
+
+  // 卡片点击：事件委托，只绑定一次（不再随每次加载重复绑定）
+  grid.addEventListener('click', (e) => {
+    const card = e.target.closest('.clothing-card');
+    if (card && card.dataset.id) showDetail(card.dataset.id);
+  });
 });
