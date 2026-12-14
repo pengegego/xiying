@@ -8,6 +8,7 @@
 // ============================================================
 const state = {
   currentCategory: '',
+  searchName: '',
   searchCode: '',
   searchBarcode: '',
   page: 1,
@@ -153,6 +154,7 @@ async function loadClothing() {
     params.set('pageSize', state.pageSize);
     if (state.currentCategory) params.set('category', state.currentCategory);
     if (state.searchCode) params.set('code', state.searchCode);
+    if (state.searchName) params.set('name', state.searchName);
     if (state.searchBarcode) params.set('barcode', state.searchBarcode);
 
     const res = await fetch(`/api/clothing?${params.toString()}`);
@@ -426,6 +428,7 @@ function updateFilterInfo() {
   } else {
     parts.push('全部服装');
   }
+  if (state.searchName) parts.push(`名称: ${state.searchName}`);
   if (state.searchCode) parts.push(`编码: ${state.searchCode}`);
   if (state.searchBarcode) parts.push(`条码: ${state.searchBarcode}`);
 
@@ -437,6 +440,7 @@ function updateFilterInfo() {
 //   搜索
 // ============================================================
 function doSearch() {
+  state.searchName = $('searchName').value.trim();
   state.searchCode = $('searchCode').value.trim();
   state.searchBarcode = $('searchBarcode').value.trim();
   state.page = 1;
@@ -444,8 +448,10 @@ function doSearch() {
 }
 
 function resetSearch() {
+  $('searchName').value = '';
   $('searchCode').value = '';
   $('searchBarcode').value = '';
+  state.searchName = '';
   state.searchCode = '';
   state.searchBarcode = '';
   state.page = 1;
@@ -472,6 +478,7 @@ document.addEventListener('DOMContentLoaded', () => {
   $('searchBtn').addEventListener('click', doSearch);
   $('resetBtn').addEventListener('click', resetSearch);
 
+  $('searchName').addEventListener('keydown', (e) => { if (e.key === 'Enter') doSearch(); });
   $('searchCode').addEventListener('keydown', (e) => { if (e.key === 'Enter') doSearch(); });
   $('searchBarcode').addEventListener('keydown', (e) => { if (e.key === 'Enter') doSearch(); });
 });

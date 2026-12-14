@@ -236,6 +236,12 @@ async function handleClothingList(url, env) {
     filters.push(`bianma=like.%${encodeURIComponent(code)}%`);
   }
 
+  // 名称筛选
+  const nameKw = url.searchParams.get('name');
+  if (nameKw) {
+    filters.push(`name=like.%${encodeURIComponent(nameKw)}%`);
+  }
+
   // 条码筛选
   const barcode = url.searchParams.get('barcode');
   if (barcode) {
